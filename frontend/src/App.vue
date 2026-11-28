@@ -19,6 +19,7 @@ const filteredStudents = computed(() => {
   )
 })
 const repairs = ref([])
+const repairStatus = ref('')
 const notices = ref([])
 const modal = ref(null)
 const form = reactive({})
@@ -34,6 +35,9 @@ const navigation = computed(() => [
 ])
 const roomMap = computed(() => Object.fromEntries(rooms.value.map(room => [room.id, `${room.building} · ${room.number}`])))
 const pendingRepairs = computed(() => repairs.value.filter(repair => repair.status !== 'COMPLETED'))
+const filteredRepairs = computed(() => repairs.value.filter(repair =>
+  !repairStatus.value || repair.status === repairStatus.value
+))
 const statusText = { SUBMITTED: '待受理', PROCESSING: '处理中', COMPLETED: '已完成' }
 
 async function api(path, options = {}) {
@@ -66,6 +70,7 @@ async function signIn() {
   try {
     user.value = await api('/login', { method: 'POST', body: JSON.stringify(loginForm) })
     page.value = 'overview'
+    repairStatus.value = ''
     await refresh()
   } catch (e) {
     error.value = e.message
@@ -247,9 +252,17 @@ onMounted(async () => {
         </template>
         <template v-else-if="page === 'repairs'">
           <div class="page-heading"><div><span class="eyebrow">SERVICE DESK / {{ isAdmin ? '04' : '03' }}</span><h1>报修工单</h1><p>{{ isAdmin ? '按状态跟进每一项住宿问题。' : '提交问题后，可以在这里查看处理进度。' }}</p></div><button v-if="!isAdmin" class="primary" @click="openModal('repair')">＋ 提交报修</button></div>
-          <div class="section-meta"><span>{{ isAdmin ? '全部工单' : '我的工单' }}</span><span>{{ repairs.length }} 条记录 · {{ pendingRepairs.length }} 条待完成</span></div>
-          <div v-if="repairs.length" class="repair-list"><article v-for="repair in repairs" :key="repair.id" class="repair-card"><div class="repair-index">#{{ String(repair.id).padStart(3, '0') }}</div><div class="repair-main"><div class="repair-title"><h2>{{ repair.description }}</h2><span :class="['status', repair.status.toLowerCase()]">{{ statusText[repair.status] }}</span></div><p>{{ repair.roomName }} <template v-if="isAdmin">· {{ repair.studentName }}</template> · {{ date(repair.createdAt) }}</p></div><button v-if="isAdmin && repair.status !== 'COMPLETED'" class="outline" @click="advance(repair)">{{ repair.status === 'SUBMITTED' ? '受理工单' : '标记完成' }} ↗</button></article></div>
-          <div v-else class="empty large">还没有报修工单。</div>
+          <div class="form-stack repair-filter">
+            <label>工单状态
+              <select v-model="repairStatus">
+                <option value="">全部</option>
+                <option v-for="(label, status) in statusText" :key="status" :value="status">{{ label }}</option>
+              </select>
+            </label>
+          </div>
+          <div class="section-meta"><span>{{ isAdmin ? '全部工单' : '我的工单' }} · 当前显示 {{ filteredRepairs.length }} 条</span><span>共 {{ repairs.length }} 条记录 · {{ pendingRepairs.length }} 条待完成</span></div>
+          <div v-if="filteredRepairs.length" class="repair-list"><article v-for="repair in filteredRepairs" :key="repair.id" class="repair-card"><div class="repair-index">#{{ String(repair.id).padStart(3, '0') }}</div><div class="repair-main"><div class="repair-title"><h2>{{ repair.description }}</h2><span :class="['status', repair.status.toLowerCase()]">{{ statusText[repair.status] }}</span></div><p>{{ repair.roomName }} <template v-if="isAdmin">· {{ repair.studentName }}</template> · {{ date(repair.createdAt) }}</p></div><button v-if="isAdmin && repair.status !== 'COMPLETED'" class="outline" @click="advance(repair)">{{ repair.status === 'SUBMITTED' ? '受理工单' : '标记完成' }} ↗</button></article></div>
+          <div v-else class="empty large">{{ repairs.length ? '当前状态下没有报修工单。' : '还没有报修工单。' }}</div>
         </template>
 
         <template v-else-if="page === 'notices'">
