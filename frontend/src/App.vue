@@ -10,6 +10,14 @@ const loginForm = reactive({ username: 'admin', password: 'Admin123!' })
 const summary = ref({ students: 0, rooms: 0, beds: 0, occupied: 0, openRepairs: 0, notices: 0 })
 const rooms = ref([])
 const students = ref([])
+const studentKeyword = ref('')
+const filteredStudents = computed(() => {
+  const keyword = studentKeyword.value.trim().toLowerCase()
+  return students.value.filter(student =>
+    student.username.toLowerCase().includes(keyword) ||
+    student.displayName.toLowerCase().includes(keyword)
+  )
+})
 const repairs = ref([])
 const notices = ref([])
 const modal = ref(null)
@@ -222,9 +230,21 @@ onMounted(async () => {
 
         <template v-else-if="page === 'students' && isAdmin">
           <div class="page-heading"><div><span class="eyebrow">RESIDENTS / 03</span><h1>学生档案</h1><p>管理学生账号、姓名与入住宿舍。</p></div><button class="primary" @click="openModal('student')">＋ 新增学生</button></div>
-          <div class="table-panel"><table><thead><tr><th>学号 / 账号</th><th>学生姓名</th><th>入住宿舍</th><th>操作</th></tr></thead><tbody><tr v-for="student in students" :key="student.id"><td class="mono">{{ student.username }}</td><td><strong>{{ student.displayName }}</strong></td><td>{{ roomMap[student.roomId] || '未分配' }}</td><td><button class="table-action" @click="openModal('student',student)">编辑</button><button class="table-action danger" @click="remove('students',student)">删除</button></td></tr></tbody></table><div v-if="!students.length" class="empty">还没有学生档案。</div></div>
+          <div class="form-stack">
+            <label>
+              搜索学生
+              <input
+                v-model="studentKeyword"
+                type="search"
+                placeholder="输入学号或姓名"
+              >
+            </label>
+          </div>
+          <p class="muted">共找到 {{ filteredStudents.length }} 名学生</p>
+          <div class="table-panel"><table><thead><tr><th>学号 / 账号</th><th>学生姓名</th><th>入住宿舍</th><th>操作</th></tr></thead><tbody><tr v-for="student in filteredStudents" :key="student.id"><td class="mono">{{ student.username }}</td><td><strong>{{ student.displayName }}</strong></td><td>{{ roomMap[student.roomId] || '未分配' }}</td><td><button class="table-action" @click="openModal('student',student)">编辑</button><button class="table-action danger" @click="remove('students',student)">删除</button></td></tr></tbody></table><div v-if="!filteredStudents.length" class="empty" style="text-align: center">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       {{ students.length ? '没有找到匹配的学生。' : '还没有学生档案。' }}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     </div></div>
         </template>
-
         <template v-else-if="page === 'repairs'">
           <div class="page-heading"><div><span class="eyebrow">SERVICE DESK / {{ isAdmin ? '04' : '03' }}</span><h1>报修工单</h1><p>{{ isAdmin ? '按状态跟进每一项住宿问题。' : '提交问题后，可以在这里查看处理进度。' }}</p></div><button v-if="!isAdmin" class="primary" @click="openModal('repair')">＋ 提交报修</button></div>
           <div class="section-meta"><span>{{ isAdmin ? '全部工单' : '我的工单' }}</span><span>{{ repairs.length }} 条记录 · {{ pendingRepairs.length }} 条待完成</span></div>
