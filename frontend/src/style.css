@@ -152,6 +152,7 @@ td strong { font-weight: 700; }
 .table-action { border: 0; background: none; color: var(--green); font-size: 11px; padding: 5px 7px 5px 0; }
 .table-action.danger { color: #ae654d; }
 .table-action:hover { text-decoration: underline; }
+.repair-filter { max-width: 280px; margin-bottom: 20px; }
 .section-meta { display: flex; justify-content: space-between; gap: 10px; color: #6e8073; font-size: 12px; margin: 0 0 15px; }
 .section-meta span:last-child { color: #9aa89d; }
 .repair-list { display: grid; gap: 11px; }
