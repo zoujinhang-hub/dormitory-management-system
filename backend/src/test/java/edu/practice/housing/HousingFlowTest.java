@@ -132,7 +132,7 @@ class HousingFlowTest {
                 .content(json.writeValueAsString(new NoticeRequest("越权公告", "学生不能发布公告"))))
                 .andExpect(status().isForbidden());
         mvc.perform(patch("/api/repairs/{id}/status", repairId).session(student).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(new StatusRequest(RepairStatus.COMPLETED))))
+                .content(json.writeValueAsString(new StatusRequest(RepairStatus.COMPLETED, "维修完成"))))
                 .andExpect(status().isForbidden());
 
         assertEquals(RepairStatus.SUBMITTED, repairs.findById(repairId).orElseThrow().status);
@@ -177,7 +177,7 @@ class HousingFlowTest {
         assertEquals(RepairStatus.PROCESSING, repairs.findById(repairId).orElseThrow().status);
 
         mvc.perform(patch("/api/repairs/{id}/status", repairId).session(admin).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(new StatusRequest(RepairStatus.COMPLETED))))
+                .content(json.writeValueAsString(new StatusRequest(RepairStatus.COMPLETED, "维修完成"))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("COMPLETED"));
         for (RepairStatus previous : new RepairStatus[] { RepairStatus.PROCESSING, RepairStatus.SUBMITTED }) {
             mvc.perform(patch("/api/repairs/{id}/status", repairId).session(admin).contentType(MediaType.APPLICATION_JSON)
