@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 
 enum Role { ADMIN, STUDENT }
 enum RepairStatus { SUBMITTED, PROCESSING, COMPLETED }
+enum RepairCategory { WATER_ELECTRIC, FURNITURE, DOOR_WINDOW, OTHER }
 
 @Entity
 @Table(name = "accounts")
@@ -17,6 +18,12 @@ class Account {
     String passwordHash;
     @Column(nullable = false)
     String displayName;
+    @Column(length = 40)
+    String nickname;
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    boolean active = true;
+    @Column(nullable = false, columnDefinition = "integer default 0")
+    int sessionVersion;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     Role role;
@@ -66,6 +73,17 @@ class Repair {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     RepairStatus status = RepairStatus.SUBMITTED;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, columnDefinition = "varchar(30) default 'OTHER'")
+    RepairCategory category = RepairCategory.OTHER;
+    LocalDateTime acceptedAt;
+    LocalDateTime completedAt;
+    @Column(length = 1000)
+    String treatmentNote;
+    Integer rating;
+    @Column(length = 500)
+    String reviewComment;
+    LocalDateTime reviewedAt;
     @Column(nullable = false)
     LocalDateTime createdAt = LocalDateTime.now();
 
