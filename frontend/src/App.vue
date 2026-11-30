@@ -6,9 +6,12 @@ import AppDialog from './components/AppDialog.vue'
 import ListPager from './components/ListPager.vue'
 import RepairDetail from './components/RepairDetail.vue'
 import WorkflowPages from './components/WorkflowPages.vue'
+import OverviewWorkbench from './components/OverviewWorkbench.vue'
+import StudentHome from './components/StudentHome.vue'
 
 const user = ref(null)
 const page = ref('overview')
+const theme = ref('light')
 const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
@@ -364,11 +367,12 @@ onMounted(async () => {
 </script>
 
 <template>
+  <div class="campus-app" :data-theme="theme">
   <div v-if="loading" class="boot-screen">正在打开住宿服务平台…</div>
 
   <div v-else-if="!user" class="login-shell">
     <section class="login-story">
-      <div class="wordmark">CAMPUS / LIVING</div>
+      <div class="login-brand-row"><div class="wordmark">校园住宿服务平台</div><button class="theme-button" :aria-pressed="theme === 'dark'" @click="theme = theme === 'light' ? 'dark' : 'light'">{{ theme === 'light' ? '深色外观' : '浅色外观' }}</button></div>
       <div class="story-main">
         <span class="eyebrow light">校园空间 · 服务协作</span>
         <h1>让每一间宿舍，<br><em>都有回应。</em></h1>
@@ -402,7 +406,7 @@ onMounted(async () => {
       <div class="brand"><div class="brand-kicker">CAMPUS / LIVING</div><strong>校园住宿<br>服务平台</strong></div>
       <div class="sidebar-label">工作空间 <span>WORKSPACE</span></div>
       <nav aria-label="主导航">
-        <button v-for="item in navigation" :key="item.key" :class="['nav-item', { active: page === item.key }]" @click="navigate(item.key)">
+        <button v-for="item in navigation" :key="item.key" :class="['nav-item', { active: page === item.key }]" :aria-current="page === item.key ? 'page' : undefined" @click="navigate(item.key)">
           <span class="nav-code">{{ item.code }}</span><span>{{ item.label }}</span><span v-if="item.key === 'messages' && unreadMessages" class="nav-badge">{{ unreadMessages > 99 ? '99+' : unreadMessages }}</span><span class="nav-arrow">↗</span>
         </button>
       </nav>
@@ -414,32 +418,13 @@ onMounted(async () => {
     </aside>
 
     <main class="content">
-      <header class="topbar"><span>校园住宿 / {{ pageNames[page] }}</span><span class="topbar-right">{{ isAdmin ? '管理端' : '学生端' }} <i></i> 2026 学年</span></header>
+      <header class="topbar"><span>校园住宿 / {{ pageNames[page] }}</span><div class="topbar-right"><span>{{ isAdmin ? '管理端' : '学生端' }}</span><i aria-hidden="true"></i><span>2026 学年</span><button class="theme-button" :aria-pressed="theme === 'dark'" @click="theme = theme === 'light' ? 'dark' : 'light'">{{ theme === 'light' ? '深色外观' : '浅色外观' }}</button><button class="theme-button mobile-logout" aria-label="退出登录" :disabled="saving || roomSaving || passwordSaving || actionBusy" @click="signOut">退出</button></div></header>
       <div class="content-inner">
         <div v-if="error" class="global-error" role="alert">{{ error }} <button @click="error=''" aria-label="关闭提示">×</button></div>
 
         <WorkflowPages v-if="['applications', 'messages', 'history', 'statistics'].includes(page)" :page="page" :user="user" :target-id="workflowTarget" @changed="refreshSafely" @open="openTarget" @profile="navigate('profile')" />
-        <template v-else-if="page === 'overview'">
-          <div class="page-heading"><div><span class="eyebrow">OVERVIEW / 01</span><h1>{{ isAdmin ? '今日工作，一目了然。' : '你好，' + userName + '。' }}</h1><p>{{ isAdmin ? '查看住宿情况，及时跟进需要处理的报修。' : '你的宿舍、报修和校园通知都在这里。' }}</p></div><span class="heading-index">01 / {{ String(navigation.length).padStart(2, '0') }}</span></div>
-          <template v-if="isAdmin">
-            <div class="metric-grid">
-              <article class="metric"><span>在住学生</span><strong>{{ summary.occupied }}<small> / {{ summary.students }}</small></strong><footer>已分配宿舍人数</footer></article>
-              <article class="metric"><span>宿舍房间</span><strong>{{ summary.rooms }}</strong><footer>共 {{ summary.beds }} 个床位</footer></article>
-              <article class="metric urgent"><span>待处理报修</span><strong>{{ summary.openRepairs }}</strong><footer>需要及时跟进</footer></article>
-              <article class="metric"><span>公告通知</span><strong>{{ summary.notices }}</strong><footer>已发布通知</footer></article>
-            </div>
-          </template>
-          <div class="overview-columns">
-            <section class="panel"><div class="panel-head"><div><span class="eyebrow">SERVICE DESK</span><h2>{{ isAdmin ? '最近报修' : '我的报修' }}</h2></div><button class="text-action" @click="page='repairs'">查看全部 ↗</button></div>
-              <div v-if="repairs.length" class="compact-list"><div v-for="repair in repairs.slice(0, 4)" :key="repair.id" class="compact-row"><span class="row-number">#{{ String(repair.id).padStart(3, '0') }}</span><div><strong>{{ repair.description }}</strong><small>{{ repair.roomName }} · {{ date(repair.createdAt) }}</small></div><span :class="['status', repair.status.toLowerCase()]">{{ statusText[repair.status] }}</span></div></div>
-              <div v-else class="empty">还没有报修记录。</div>
-            </section>
-            <section class="panel notice-preview"><div class="panel-head"><div><span class="eyebrow">CAMPUS BOARD</span><h2>最新通知</h2></div><button class="text-action" @click="page='notices'">查看全部 ↗</button></div>
-              <div v-if="notices.length" class="notice-highlight"><span>{{ date(notices[0].createdAt) }}</span><h3>{{ notices[0].title }}</h3><p>{{ notices[0].content }}</p></div><div v-else class="empty">还没有发布通知。</div>
-            </section>
-          </div>
-          <section v-if="!isAdmin" class="my-room-card"><div><span class="eyebrow">MY ROOM</span><h2>{{ rooms[0] ? `${rooms[0].building} · ${rooms[0].number}` : '暂未分配宿舍' }}</h2><p>{{ rooms[0] ? `当前入住 ${rooms[0].occupied} / ${rooms[0].capacity} 人` : '请联系宿舍管理员完成分配。' }}</p></div><button class="primary" @click="openModal('repair')">提交报修 ↗</button></section>
-        </template>
+        <OverviewWorkbench v-else-if="page === 'overview' && isAdmin" :name="userName" :summary="summary" :rooms="rooms" :repairs="repairs" :notices="notices" :unread="unreadMessages" :refresh-data="refresh" :theme="theme" @navigate="navigate" @open-repair="selectedRepairId = $event" @open-notice="openTarget({ type: 'NOTICE', id: $event })" />
+        <StudentHome v-else-if="page === 'overview'" :name="userName" :rooms="rooms" :repairs="repairs" :notices="notices" :unread="unreadMessages" @navigate="navigate" @repair="openModal('repair')" @open-repair="selectedRepairId = $event" @open-notice="openTarget({ type: 'NOTICE', id: $event })" />
 
         <template v-else-if="page === 'rooms'">
           <div class="page-heading"><div><span class="eyebrow">SPACES / 02</span><h1>{{ isAdmin ? '宿舍空间' : '我的宿舍' }}</h1><p>房间与床位信息，保持清晰可查。</p></div><button v-if="isAdmin" class="primary" @click="openModal('room')">＋ 新增宿舍</button></div>
@@ -566,4 +551,5 @@ onMounted(async () => {
   <AppDialog v-if="studentAction" :title="studentAction.kind === 'checkout' ? '办理退宿' : studentAction.student.active ? '停用账号' : '启用账号'" :busy="actionBusy" @close="studentAction = null">
     <p>{{ studentAction.student.displayName }} · {{ studentAction.student.username }}</p><form class="form-stack" @submit.prevent="performStudentAction"><label v-if="studentAction.kind === 'checkout'">退宿原因<textarea v-model.trim="actionReason" required maxlength="500" rows="3" placeholder="例如：毕业离校"></textarea></label><p v-else class="muted">{{ studentAction.student.active ? '停用后将禁止登录并使现有登录失效，业务历史会保留。' : '启用后，学生可使用原账号密码重新登录。' }}</p><p v-if="actionError" class="inline-error" role="alert">{{ actionError }}</p><button class="primary" :disabled="actionBusy">{{ actionBusy ? '正在处理…' : '确认操作' }}</button></form>
   </AppDialog>
+  </div>
 </template>
